@@ -142,6 +142,13 @@
 
             if (sound && sound._node) {
               sound._node.muted = (muted) ? true : sound._muted;
+
+              // On unmute, refresh the baked-in volume so that any master volume
+              // changes made while muted are applied (the node keeps its own
+              // volume and multiplies by the master volume at write time).
+              if (!muted && !sound._muted && !self._howls[i]._muted) {
+                sound._node.volume = sound._volume * self._volume;
+              }
             }
           }
         }
@@ -1193,6 +1200,12 @@
             sound._node.gain.setValueAtTime(muted ? 0 : sound._volume, Howler.ctx.currentTime);
           } else if (sound._node) {
             sound._node.muted = Howler._muted ? true : muted;
+
+            // On unmute, refresh the baked-in volume so that any master or sound
+            // volume changes made while muted are applied to the HTML5 node.
+            if (!muted && !Howler._muted && !self._muted) {
+              sound._node.volume = sound._volume * Howler.volume();
+            }
           }
 
           self._emit('mute', sound._id);
